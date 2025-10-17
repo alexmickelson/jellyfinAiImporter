@@ -1,0 +1,32 @@
+services:
+  devcontainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ../:/workspace:cached
+    command: tail -f /dev/null
+    environment:
+      - FRONTEND_URL=http://frontend:5173
+      - BACKEND_URL=http://backend:8080
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ../client:/app:cached
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_BACKEND_URL=http://localhost:8080
+
+  backend:
+    image: golang:1.21-alpine
+    working_dir: /app
+    volumes:
+      - ../server:/app
+    command: sh -c "go install github.com/cosmtrek/air@latest && go mod download && air"
+    environment:
+      - GIN_MODE=debug
+      - PORT=8080

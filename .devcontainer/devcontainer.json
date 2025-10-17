@@ -1,0 +1,24 @@
+{
+  "name": "Jellyfin AI Importer Dev",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "devcontainer",
+  "workspaceFolder": "/workspace",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss"
+      ],
+      "settings": {
+        "go.toolsManagement.checkForUpdates": "local",
+        "go.useLanguageServer": true,
+        "go.gopath": "/go"
+      }
+    }
+  },
+  "forwardPorts": [3000, 5173, 8080],
+  "postCreateCommand": "echo 'Dev container ready!'",
+  "remoteUser": "editor"
+}
