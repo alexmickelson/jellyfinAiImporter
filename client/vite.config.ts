@@ -14,7 +14,7 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      "/api": "http://server:8080",
+      "/api": "http://backend:8080",
     },
   },
 });

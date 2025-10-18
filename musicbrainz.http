@@ -1,0 +1,32 @@
+### MusicBrainz API - Search for Recording by Artist and Song Name
+### User-Agent Format: ApplicationName/Version ( contact-url-or-email )
+### Rate Limit: Maximum 1 request per second per IP address
+### Documentation: https://musicbrainz.org/doc/MusicBrainz_API/Search
+
+GET https://musicbrainz.org/ws/2/recording?query=recording:"Bohemian Rhapsody" AND artist:"Queen"&fmt=json&limit=5
+User-Agent: JellyfinAiImporter/1.0.0 ( https://github.com/alexmickelson/jellyfinAiImporter )
+
+###
+
+### Search for Recording - Alternative format with URL encoding
+GET https://musicbrainz.org/ws/2/recording?query=artist:Radiohead%20AND%20recording:Creep&fmt=json&limit=3
+User-Agent: JellyfinAiImporter/1.0.0 ( https://github.com/alexmickelson/jellyfinAiImporter )
+
+###
+
+### Search for Artist by name
+GET https://musicbrainz.org/ws/2/artist?query=artist:Beatles&fmt=json&limit=5
+User-Agent: JellyfinAiImporter/1.0.0 ( https://github.com/alexmickelson/jellyfinAiImporter )
+
+###
+
+### Lookup Recording by MBID (includes artist credits and releases)
+### Example MBID for "Bohemian Rhapsody" by Queen
+GET https://musicbrainz.org/ws/2/recording/b1a9c0e9-d987-4042-ae91-78d6a3267d69?inc=artist-credits+releases&fmt=json
+User-Agent: JellyfinAiImporter/1.0.0 ( https://github.com/alexmickelson/jellyfinAiImporter )
+
+###
+
+### Search with more specific query - both artist and track
+GET https://musicbrainz.org/ws/2/recording?query=recording:"Stairway to Heaven" AND artistname:"Led Zeppelin"&fmt=json&limit=10
+User-Agent: JellyfinAiImporter/1.0.0 ( https://github.com/alexmickelson/jellyfinAiImporter )

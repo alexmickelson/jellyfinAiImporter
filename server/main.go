@@ -30,11 +30,9 @@ func main() {
 	api := router.Group("/api")
 	{
 		api.GET("/health", handlers.HealthCheck)
-		api.GET("/items", handlers.GetItems)
-		api.GET("/items/:id", handlers.GetItem)
-		api.POST("/items", handlers.CreateItem)
-		api.PUT("/items/:id", handlers.UpdateItem)
-		api.DELETE("/items/:id", handlers.DeleteItem)
+		api.GET("/imports", handlers.ListImportFiles)
+		api.GET("/imports/file", handlers.GetImportFile)
+		api.GET("/musicbrainz/search", handlers.SearchMusicBrainz)
 	}
 
 	port := os.Getenv("PORT")
