@@ -1,4 +1,4 @@
-package handlers
+package musicbrainz
 
 import (
 	"encoding/json"
@@ -7,33 +7,26 @@ import (
 	"net/http"
 	"net/url"
 	"time"
-
-	"github.com/alexmickelson/jellyfinAiImporter/models"
-	"github.com/gin-gonic/gin"
 )
 
+// const (
+//
+//	musicBrainzBaseURL = "http://server.alexmickelson.guru:5000/ws/2"
+//	userAgent          = "JellyfinAiImporter/1.0.0 ( https://github.com/alexmickelson/jellyfinAiImporter )"
+//	rateLimitDelay     = 1000
+//
+// )
 const (
 	musicBrainzBaseURL = "https://musicbrainz.org/ws/2"
 	userAgent          = "JellyfinAiImporter/1.0.0 ( https://github.com/alexmickelson/jellyfinAiImporter )"
-	rateLimitDelay     = time.Second
+	rateLimitDelay     = 1000
 )
 
 var lastRequestTime time.Time
 
-func SearchMusicBrainz(c *gin.Context) {
-	artist := c.Query("artist")
-	recording := c.Query("recording")
-	limit := c.DefaultQuery("limit", "25")
-
-	if artist == "" && recording == "" {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "At least one of 'artist' or 'recording' query parameter is required",
-		})
-		return
-	}
-
+func SearchMusicBrainz(artist, recording string, limit int) (*MusicBrainzSearchResponse, error) {
 	query := buildSearchQuery(artist, recording)
-	searchURL := fmt.Sprintf("%s/recording?query=%s&fmt=json&limit=%s",
+	searchURL := fmt.Sprintf("%s/recording?query=%s&fmt=json&limit=%d",
 		musicBrainzBaseURL,
 		url.QueryEscape(query),
 		limit,
@@ -43,11 +36,7 @@ func SearchMusicBrainz(c *gin.Context) {
 
 	req, err := http.NewRequest("GET", searchURL, nil)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to create request",
-			"details": err.Error(),
-		})
-		return
+		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
 	req.Header.Set("User-Agent", userAgent)
@@ -55,43 +44,26 @@ func SearchMusicBrainz(c *gin.Context) {
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to query MusicBrainz",
-			"details": err.Error(),
-		})
-		return
+		return nil, fmt.Errorf("failed to query MusicBrainz: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		c.JSON(resp.StatusCode, gin.H{
-			"error":   "MusicBrainz API error",
-			"status":  resp.StatusCode,
-			"details": string(body),
-		})
-		return
+		return nil, fmt.Errorf("MusicBrainz API error (status %d): %s", resp.StatusCode, string(body))
 	}
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to read response body",
-			"details": err.Error(),
-		})
-		return
+		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
 
-	var searchResponse models.MusicBrainzSearchResponse
+	var searchResponse MusicBrainzSearchResponse
 	if err := json.Unmarshal(body, &searchResponse); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to parse MusicBrainz response",
-			"details": err.Error(),
-		})
-		return
+		return nil, fmt.Errorf("failed to parse MusicBrainz response: %w", err)
 	}
 
-	c.JSON(http.StatusOK, searchResponse)
+	return &searchResponse, nil
 }
 
 func buildSearchQuery(artist, recording string) string {

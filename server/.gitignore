@@ -27,3 +27,4 @@ vendor/
 # Air temporary files
 tmp/
 build-errors.log
+tmp/

@@ -2,37 +2,33 @@ package main
 
 import (
 	"log"
+	"net/http"
 	"os"
 
-	"github.com/alexmickelson/jellyfinAiImporter/handlers"
+	"github.com/alexmickelson/jellyfinAiImporter/features/ai"
+	"github.com/alexmickelson/jellyfinAiImporter/features/musicbrainz"
+	rawfiles "github.com/alexmickelson/jellyfinAiImporter/features/rawFiles"
 	"github.com/gin-gonic/gin"
 )
+
+// healthCheck returns the health status of the API
+func healthCheck(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "healthy",
+		"message": "API is running",
+	})
+}
 
 func main() {
 	router := gin.Default()
 
-	// CORS middleware
-	router.Use(func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
-		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
-		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
-
-		if c.Request.Method == "OPTIONS" {
-			c.AbortWithStatus(204)
-			return
-		}
-
-		c.Next()
-	})
-
-	// API routes
 	api := router.Group("/api")
 	{
-		api.GET("/health", handlers.HealthCheck)
-		api.GET("/imports", handlers.ListImportFiles)
-		api.GET("/imports/file", handlers.GetImportFile)
-		api.GET("/musicbrainz/search", handlers.SearchMusicBrainz)
+		api.GET("/health", healthCheck)
+		api.GET("/imports", rawfiles.ListImportFiles)
+		api.GET("/imports/file", rawfiles.GetImportFile)
+		api.GET("/musicbrainz/search", musicbrainz.SearchMusicBrainzHandler)
+		api.POST("/ai/chat/completions", ai.ProxyChatCompletion)
 	}
 
 	port := os.Getenv("PORT")

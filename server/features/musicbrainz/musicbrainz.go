@@ -1,4 +1,4 @@
-package models
+package musicbrainz
 
 type MusicBrainzSearchResponse struct {
 	Created    string      `json:"created"`

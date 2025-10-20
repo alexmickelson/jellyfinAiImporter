@@ -1,4 +1,5 @@
 import { useImportFiles } from "./importFileHooks";
+import { ImportFileItem } from "./ImportFileItem";
 
 export const ImportFileList = () => {
   const { data, isLoading, error } = useImportFiles();
@@ -26,12 +27,7 @@ export const ImportFileList = () => {
       </h2>
       <div className="flex flex-col gap-3">
         {data.files.map((filePath) => (
-          <div
-            key={filePath}
-            className="border rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow"
-          >
-            <div className="font-mono text-sm break-all">{filePath}</div>
-          </div>
+          <ImportFileItem key={filePath} filePath={filePath} />
         ))}
       </div>
     </div>
