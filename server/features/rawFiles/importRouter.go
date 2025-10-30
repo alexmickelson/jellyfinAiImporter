@@ -12,103 +12,142 @@ import (
 
 const importsDir = "/imports"
 
-// ListImportFiles returns all files in the /imports directory with their full paths
+func jsonError(c *gin.Context, status int, message string, err error) {
+	response := gin.H{"error": message}
+	if err != nil {
+		response["details"] = err.Error()
+	}
+	c.JSON(status, response)
+}
+
+func checkForFileSystemErrors(c *gin.Context, cleanPath string) (os.FileInfo, bool) {
+	fileInfo, err := os.Stat(cleanPath)
+	if os.IsNotExist(err) {
+		jsonError(c, http.StatusNotFound, "File not found", nil)
+		return nil, false
+	}
+	if err != nil {
+		jsonError(c, http.StatusInternalServerError, "Failed to access file", err)
+		return nil, false
+	}
+
+	if fileInfo.IsDir() {
+		jsonError(c, http.StatusBadRequest, "Path is a directory, not a file", nil)
+		return nil, false
+	}
+
+	return fileInfo, true
+}
+
 func ListImportFiles(c *gin.Context) {
 	var files []string
 
-	// Walk through the /imports directory recursively
 	err := filepath.Walk(importsDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
-		// Only include files, not directories
-		if !info.IsDir() {
+		if !info.IsDir() && !strings.HasSuffix(path, ".jellyfinfile.json") {
 			files = append(files, path)
 		}
 		return nil
 	})
 
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to read imports directory",
-			"details": err.Error(),
-		})
+		jsonError(c, http.StatusInternalServerError, "Failed to read imports directory", err)
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"files": files,
-		"count": len(files),
 	})
 }
 
-// GetImportFile returns a file by path from the /imports directory
 func GetImportFile(c *gin.Context) {
-	// Get the file path from query parameter
 	requestedPath := c.Query("path")
 	if requestedPath == "" {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "Missing 'path' query parameter",
-		})
+		jsonError(c, http.StatusBadRequest, "Missing 'path' query parameter", nil)
 		return
 	}
 
-	// Security: Ensure the path is within the /imports directory
-	// Clean the path to prevent directory traversal attacks
 	cleanPath := filepath.Clean(requestedPath)
 
-	// Ensure the path starts with /imports
 	if !strings.HasPrefix(cleanPath, importsDir) {
-		c.JSON(http.StatusForbidden, gin.H{
-			"error": "Access denied: path must be within /imports directory",
-		})
+		jsonError(c, http.StatusForbidden, "Access denied: path must be within /imports directory", nil)
 		return
 	}
 
-	// Check if file exists and is not a directory
-	fileInfo, err := os.Stat(cleanPath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			c.JSON(http.StatusNotFound, gin.H{
-				"error": "File not found",
-				"path":  cleanPath,
-			})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to access file",
-			"details": err.Error(),
-		})
+	_, ok := checkForFileSystemErrors(c, cleanPath)
+	if !ok {
 		return
 	}
 
-	if fileInfo.IsDir() {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "Path is a directory, not a file",
-		})
-		return
-	}
-
-	// Open and read the file
 	file, err := os.Open(cleanPath)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to open file",
-			"details": err.Error(),
-		})
+		jsonError(c, http.StatusInternalServerError, "Failed to open file", err)
 		return
 	}
 	defer file.Close()
 
-	// Set appropriate headers
 	c.Header("Content-Disposition", "attachment; filename="+filepath.Base(cleanPath))
 	c.Header("Content-Type", "application/octet-stream")
 
-	// Stream the file content
 	_, err = io.Copy(c.Writer, file)
 	if err != nil {
-		// Can't send JSON error here as headers are already sent
 		c.Status(http.StatusInternalServerError)
 		return
 	}
+}
+
+func GetJellyfinMetadata(c *gin.Context) {
+	requestedPath := c.Query("path")
+	if requestedPath == "" {
+		jsonError(c, http.StatusBadRequest, "Missing 'path' query parameter", nil)
+		return
+	}
+
+	cleanPath := filepath.Clean(requestedPath)
+
+	if !strings.HasPrefix(cleanPath, importsDir) {
+		jsonError(c, http.StatusForbidden, "Access denied: path must be within /imports directory", nil)
+		return
+	}
+
+	metadata, err := ReadJellyfinMetadata(cleanPath)
+	if err != nil {
+		jsonError(c, http.StatusInternalServerError, "Failed to read metadata", err)
+		return
+	}
+
+	c.JSON(http.StatusOK, metadata)
+}
+
+func UpdateJellyfinMetadata(c *gin.Context) {
+	requestedPath := c.Query("path")
+	if requestedPath == "" {
+		jsonError(c, http.StatusBadRequest, "Missing 'path' query parameter", nil)
+		return
+	}
+
+	cleanPath := filepath.Clean(requestedPath)
+
+	if !strings.HasPrefix(cleanPath, importsDir) {
+		jsonError(c, http.StatusForbidden, "Access denied: path must be within /imports directory", nil)
+		return
+	}
+
+	var metadata JellyfinMetadata
+	if err := c.ShouldBindJSON(&metadata); err != nil {
+		jsonError(c, http.StatusBadRequest, "Invalid JSON payload", err)
+		return
+	}
+
+	if err := WriteJellyfinMetadata(cleanPath, &metadata); err != nil {
+		jsonError(c, http.StatusInternalServerError, "Failed to write metadata", err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":  "Metadata updated successfully",
+		"metadata": metadata,
+	})
 }

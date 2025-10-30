@@ -92,11 +92,12 @@ export type ChatCompletionResponse = z.infer<typeof chatCompletionResponseSchema
 export const useChatCompletionMutation = () => {
   return useMutation({
     mutationFn: async (request: ChatCompletionRequest) => {
-      const { data } = await axios.post<ChatCompletionResponse>(
+      const validatedRequest = chatCompletionRequestSchema.parse(request);
+      const { data } = await axios.post(
         "/api/ai/chat/completions",
-        request
+        validatedRequest
       );
-      return data;
+      return chatCompletionResponseSchema.parse(data);
     },
   });
 };

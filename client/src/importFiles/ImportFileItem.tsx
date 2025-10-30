@@ -1,56 +1,63 @@
 import { useState } from "react";
-import { useSearchMusicBrainz } from "./musicBrainzHooks";
-import { MusicBrainzSearchForm } from "./MusicBrainzSearchForm";
-import { MusicBrainzSearchResults } from "./MusicBrainzSearchResults";
+import { useSearchMusicBrainzMutation } from "./musicbrainz/musicBrainzHooks";
+import { MusicBrainzSearchForm } from "./musicbrainz/MusicBrainzSearchForm";
+import { MusicBrainzSearchResults } from "./musicbrainz/MusicBrainzSearchResults";
 import { AiRecommendationButton } from "./AiRecommendationButton";
+import { PlayItem } from "./PlayItem";
+import { JellyfinMetadataEditor } from "./JellyfinMetadataEditor";
 
 interface ImportFileItemProps {
   filePath: string;
 }
 
 export const ImportFileItem = ({ filePath }: ImportFileItemProps) => {
-  const { mutate: searchMusicBrainz, data: searchResults, isPending: isSearching } = useSearchMusicBrainz();
+  const { mutate: searchMusicBrainz, data: searchResults, isPending: isSearching } = useSearchMusicBrainzMutation();
   const [artist, setArtist] = useState("");
-  const [recording, setRecording] = useState("");
+  const [track, setTrack] = useState("");
+  const [album, setAlbum] = useState("");
   const [showSearch, setShowSearch] = useState(false);
 
   const handleSearch = () => {
-    searchMusicBrainz({ artist, recording });
+    searchMusicBrainz({ artist, track, album });
   };
 
-  const handleAiRecommendation = (aiArtist: string, aiRecording: string) => {
+  const handleAiRecommendation = (aiArtist: string, aiTrack: string) => {
     setArtist(aiArtist);
-    setRecording(aiRecording);
-    // Optionally auto-search after setting the values
-    searchMusicBrainz({ artist: aiArtist, recording: aiRecording });
+    setTrack(aiTrack);
+    searchMusicBrainz({ artist: aiArtist, track: aiTrack, album });
   };
 
   return (
-    <div className="border rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex justify-between items-center mb-2">
-        <div className="font-mono text-sm break-all flex-1">{filePath}</div>
-        <div className="flex gap-2">
-          <AiRecommendationButton
-            filePath={filePath}
-            onRecommendation={handleAiRecommendation}
-          />
-          <button
-            onClick={() => setShowSearch(!showSearch)}
-            className="px-3 py-1 text-sm bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
-          >
-            {showSearch ? "Hide Search" : "Search"}
-          </button>
+    <div className="border border-gray-700 rounded bg-gray-800/30 p-3 hover:bg-gray-800/50 transition-colors">
+      <div className="flex flex-col gap-2">
+        <div className="flex justify-between items-center">
+          <div className="font-mono text-xs text-gray-300 break-all flex-1">{filePath}</div>
+          <div className="flex gap-2 ml-3 flex-shrink-0">
+            <AiRecommendationButton
+              filePath={filePath}
+              onRecommendation={handleAiRecommendation}
+            />
+            <button
+              onClick={() => setShowSearch(!showSearch)}
+              className="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+            >
+              {showSearch ? "Hide" : "Search"}
+            </button>
+          </div>
         </div>
+        <PlayItem filePath={filePath} />
       </div>
 
       {showSearch && (
-        <div className="mt-4 pt-4 border-t">
+        <div className="mt-3 pt-3 border-t border-gray-700">
           <MusicBrainzSearchForm
             artist={artist}
-            recording={recording}
+            track={track}
+            album={album}
             isSearching={isSearching}
             onArtistChange={setArtist}
-            onRecordingChange={setRecording}
+            onTrackChange={setTrack}
+            onAlbumChange={setAlbum}
             onSearch={handleSearch}
           />
 
@@ -59,6 +66,8 @@ export const ImportFileItem = ({ filePath }: ImportFileItemProps) => {
           )}
         </div>
       )}
+
+      <JellyfinMetadataEditor filePath={filePath} />
     </div>
   );
 };

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const musicMetadataSchema = z.object({
   artist: z.string(),
-  recording: z.string(),
+  track: z.string(),
 });
 
 export const AiRecommendationButton = ({
@@ -11,7 +11,7 @@ export const AiRecommendationButton = ({
   onRecommendation,
 }: {
   filePath: string;
-  onRecommendation: (artist: string, recording: string) => void;
+  onRecommendation: (artist: string, track: string) => void;
 }) => {
   const completionMutation = useChatCompletionMutation();
 
@@ -21,12 +21,14 @@ export const AiRecommendationButton = ({
       messages: [
         {
           role: "system",
-          content:
-            "You are a music metadata expert. Given a file path, extract the artist name and song/recording name. Respond with a JSON object with 'artist' and 'recording' fields.",
+          content: `You are a music metadata expert. 
+Given a file path, extract the artist name and track name. 
+- the path may not include the artist, make your best guess based on common patterns.
+Respond with a JSON object with 'artist' and 'track' fields.`,
         },
         {
           role: "user",
-          content: `Extract the artist and recording name from this file path: ${filePath}`,
+          content: `Extract the artist and track name from this file path: ${filePath}`,
         },
       ],
       response_format: {
@@ -36,7 +38,7 @@ export const AiRecommendationButton = ({
     const content = res.choices[0]?.message?.content;
     console.log(content);
     const parsed = musicMetadataSchema.parse(JSON.parse(content));
-    onRecommendation(parsed.artist, parsed.recording);
+    onRecommendation(parsed.artist, parsed.track);
   };
 
   return (

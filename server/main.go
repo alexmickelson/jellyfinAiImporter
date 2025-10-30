@@ -27,7 +27,10 @@ func main() {
 		api.GET("/health", healthCheck)
 		api.GET("/imports", rawfiles.ListImportFiles)
 		api.GET("/imports/file", rawfiles.GetImportFile)
+		api.GET("/imports/metadata", rawfiles.GetJellyfinMetadata)
+		api.PUT("/imports/metadata", rawfiles.UpdateJellyfinMetadata)
 		api.GET("/musicbrainz/search", musicbrainz.SearchMusicBrainzHandler)
+		api.GET("/musicbrainz/search/db", musicbrainz.SearchMusicBrainzDbHandler)
 		api.POST("/ai/chat/completions", ai.ProxyChatCompletion)
 	}
 
